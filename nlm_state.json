@@ -1,0 +1,77 @@
+{
+  "notebook_id": "3c3035ac-8062-411e-b5f7-dac052c04594",
+  "chapters": [
+    {
+      "num": 1,
+      "title_zh": "第1章｜Micro-SaaS 革命：非工程師的機會",
+      "source_id": "d9634064-7854-4ce0-b987-cb0abd824822",
+      "audio_id": "e4617bec-3550-481e-8224-d4cc73e7f966",
+      "video_task_id": "51683ded-0a2f-4f25-8e35-db9abbdf7399",
+      "video_id": "51683ded-0a2f-4f25-8e35-db9abbdf7399",
+      "slide_task_id": "91a36fc4-41d2-4e96-a88a-e2be2ce99f31",
+      "slide_id": "91a36fc4-41d2-4e96-a88a-e2be2ce99f31"
+    },
+    {
+      "num": 2,
+      "title_zh": "第2章｜找到你的獲利利基與商業點子",
+      "source_id": "e913d548-e53c-4309-8058-135ca1cfd571",
+      "audio_id": "3bc2bb4a-f81e-4b09-aa51-7d4e293ef8b8",
+      "video_task_id": "968c6b53-8074-4edf-a7c5-8fa92c8e8e9a",
+      "video_id": "968c6b53-8074-4edf-a7c5-8fa92c8e8e9a",
+      "slide_task_id": "e8de2f8d-4a1a-47de-8cfc-8b72c4712917",
+      "slide_id": "e8de2f8d-4a1a-47de-8cfc-8b72c4712917"
+    },
+    {
+      "num": 3,
+      "title_zh": "第3章｜用 Claude Code 打造你的 MVP",
+      "source_id": "67c2434b-586e-4fe0-8cd6-3450e828141f",
+      "audio_id": "d56ed548-5806-4490-9f10-772cb7cfcac9",
+      "video_task_id": "8d57cfb8-fe76-4132-8900-d7315dd5380e",
+      "video_id": "8d57cfb8-fe76-4132-8900-d7315dd5380e",
+      "slide_task_id": "79d53fe5-f2a1-4410-a133-ebc725ad13c1",
+      "slide_id": "79d53fe5-f2a1-4410-a133-ebc725ad13c1"
+    },
+    {
+      "num": 4,
+      "title_zh": "第4章｜金錢引擎：整合支付系統",
+      "source_id": "6db2193d-f790-483b-afbe-aade0f3175d4",
+      "audio_id": "7fc771ee-a4ab-4ed8-a9bc-8fc9df4ba755",
+      "video_task_id": "a2754def-b2d8-46b7-9ca0-89be8254cc5f",
+      "video_id": "a2754def-b2d8-46b7-9ca0-89be8254cc5f",
+      "slide_task_id": "90d0c4e4-43c5-4dd7-aa91-f9614a87c4db",
+      "slide_id": "90d0c4e4-43c5-4dd7-aa91-f9614a87c4db"
+    },
+    {
+      "num": 5,
+      "title_zh": "第5章｜部署：讓你的 App 上線",
+      "source_id": "70c3cf70-796b-46f4-9e71-e3e6edc44197",
+      "audio_id": "4c766caa-1033-4a35-aa45-f7d4b9c39b96",
+      "video_task_id": "be2012c7-d115-4d01-8092-3d7c514f9138",
+      "video_id": "be2012c7-d115-4d01-8092-3d7c514f9138",
+      "slide_task_id": "5c6641a2-5f9b-4c99-8429-384ac06cd2e5",
+      "slide_id": "5c6641a2-5f9b-4c99-8429-384ac06cd2e5"
+    },
+    {
+      "num": 6,
+      "title_zh": "第6章｜發布：獲得前十位付費客戶",
+      "source_id": "ae07d679-6164-4636-848b-8ff43aa71d55",
+      "audio_id": "923f8d28-1a5d-4ac6-b5f7-f57211d73f01",
+      "video_task_id": "5ba9a99f-fba1-4437-9660-31d20642f25a",
+      "video_id": "5ba9a99f-fba1-4437-9660-31d20642f25a",
+      "slide_task_id": "88f31066-6eba-4d92-9b8a-41e2c7f02ec3",
+      "slide_id": "88f31066-6eba-4d92-9b8a-41e2c7f02ec3"
+    },
+    {
+      "num": 7,
+      "title_zh": "第7章｜Micro-SaaS 藍圖總複習",
+      "source_id": "e77816eb-8741-49e1-b554-330902b60496",
+      "audio_id": "dae91786-a3d9-4ffd-9c77-2beabc7f3e03",
+      "video_task_id": "54ab1abb-0ffd-482f-85e0-9c730ae83a04",
+      "video_id": "54ab1abb-0ffd-482f-85e0-9c730ae83a04",
+      "slide_task_id": "233cc8a8-be1c-451e-ae9b-d815692abe8a",
+      "slide_id": "233cc8a8-be1c-451e-ae9b-d815692abe8a"
+    }
+  ],
+  "phase": "done",
+  "m3u_url": "http://187.127.109.145/kindle-21.m3u"
+}

@@ -1,0 +1,11 @@
+# Large binary files
+*.pdf
+*.m4a
+*.mp3
+*.mp4
+
+# Screenshot raw images
+screenshots/
+
+# Slide PNG exports (already on GitHub Pages kindle-21-slides)
+nlm_studio/slides/png/

@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kindle-21 Micro-SaaS 簡報瀏覽器</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #0f172a; color: #e2e8f0; font-family: system-ui, sans-serif; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+#header { background: #1e293b; padding: 10px 16px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #334155; flex-shrink: 0; }
+#header h1 { font-size: 14px; color: #38bdf8; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#counter { font-size: 13px; color: #94a3b8; white-space: nowrap; }
+#hint { font-size: 11px; color: #64748b; white-space: nowrap; }
+#viewer { flex: 1; position: relative; overflow: hidden; cursor: grab; background: #0f172a; }
+#viewer.dragging { cursor: grabbing; }
+#img { position: absolute; top: 0; left: 0; transform-origin: 0 0; user-select: none; pointer-events: none; }
+#zoom-badge { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.6); color: #e2e8f0; font-size: 12px; padding: 3px 8px; border-radius: 4px; pointer-events: none; }
+#nav { background: #1e293b; padding: 8px 16px; display: flex; align-items: center; gap: 10px; justify-content: center; border-top: 1px solid #334155; flex-shrink: 0; }
+#nav button { background: #334155; border: none; color: #e2e8f0; padding: 6px 14px; border-radius: 4px; cursor: pointer; font-size: 14px; }
+#nav button:hover { background: #475569; }
+#nav button:disabled { opacity: 0.4; cursor: default; }
+#page-label { font-size: 13px; color: #94a3b8; min-width: 80px; text-align: center; }
+#speed-select { background: #334155; border: 1px solid #475569; color: #e2e8f0; padding: 4px 8px; border-radius: 4px; font-size: 13px; cursor: pointer; }
+#speed-select:focus { outline: none; border-color: #38bdf8; }
+#btn-play { min-width: 88px; }
+#btn-play.playing { background: #0369a1; color: #fff; }
+#thumbs { background: #1e293b; display: flex; gap: 6px; padding: 8px 12px; overflow-x: auto; flex-shrink: 0; border-top: 1px solid #334155; height: 90px; align-items: center; }
+#thumbs img { height: 68px; width: auto; border: 2px solid transparent; border-radius: 3px; cursor: pointer; flex-shrink: 0; transition: border-color 0.15s; }
+#thumbs img.active { border-color: #38bdf8; }
+#thumbs img:hover { border-color: #7dd3fc; }
+</style>
+</head>
+<body>
+<div id="header">
+  <h1 id="slide-label">Kindle-21 Micro-SaaS 簡報瀏覽器</h1>
+  <span id="counter">1 / 97</span>
+  <span id="hint">← → 換頁 · 滾輪縮放 · 拖曳平移 · 雙擊還原 · Space 播放/暫停</span>
+</div>
+<div id="viewer">
+  <img id="img" src="" alt="">
+  <div id="zoom-badge">100%</div>
+</div>
+<div id="nav">
+  <button id="btn-prev">&#9664;</button>
+  <span id="page-label">1 / 97</span>
+  <button id="btn-next">&#9654;</button>
+  <select id="speed-select">
+    <option value="5000">5 秒</option>
+    <option value="10000" selected>10 秒</option>
+    <option value="15000">15 秒</option>
+    <option value="20000">20 秒</option>
+    <option value="30000">30 秒</option>
+  </select>
+  <button id="btn-play">&#9654; 自動播放</button>
+</div>
+<div id="thumbs"></div>
+<script>
+const IMAGES = [
+  { file: 'png/第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p001.png', label: '第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p001' },
+  { file: 'png/第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p002.png', label: '第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p002' },
+  { file: 'png/第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p003.png', label: '第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p003' },
+  { file: 'png/第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p004.png', label: '第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p004' },
+  { file: 'png/第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p005.png', label: '第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p005' },
+  { file: 'png/第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p006.png', label: '第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p006' },
+  { file: 'png/第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p007.png', label: '第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p007' },
+  { file: 'png/第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p008.png', label: '第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p008' },
+  { file: 'png/第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p009.png', label: '第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p009' },
+  { file: 'png/第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p010.png', label: '第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p010' },
+  { file: 'png/第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p011.png', label: '第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p011' },
+  { file: 'png/第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p012.png', label: '第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p012' },
+  { file: 'png/第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p013.png', label: '第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p013' },
+  { file: 'png/第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p014.png', label: '第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p014' },
+  { file: 'png/第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p015.png', label: '第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p015' },
+  { file: 'png/第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p016.png', label: '第1章｜Micro-SaaS 革命：非工程師的機會（簡報摘要）-p016' },
+  { file: 'png/第2章｜找到你的獲利利基與商業點子（簡報摘要）-p001.png', label: '第2章｜找到你的獲利利基與商業點子（簡報摘要）-p001' },
+  { file: 'png/第2章｜找到你的獲利利基與商業點子（簡報摘要）-p002.png', label: '第2章｜找到你的獲利利基與商業點子（簡報摘要）-p002' },
+  { file: 'png/第2章｜找到你的獲利利基與商業點子（簡報摘要）-p003.png', label: '第2章｜找到你的獲利利基與商業點子（簡報摘要）-p003' },
+  { file: 'png/第2章｜找到你的獲利利基與商業點子（簡報摘要）-p004.png', label: '第2章｜找到你的獲利利基與商業點子（簡報摘要）-p004' },
+  { file: 'png/第2章｜找到你的獲利利基與商業點子（簡報摘要）-p005.png', label: '第2章｜找到你的獲利利基與商業點子（簡報摘要）-p005' },
+  { file: 'png/第2章｜找到你的獲利利基與商業點子（簡報摘要）-p006.png', label: '第2章｜找到你的獲利利基與商業點子（簡報摘要）-p006' },
+  { file: 'png/第2章｜找到你的獲利利基與商業點子（簡報摘要）-p007.png', label: '第2章｜找到你的獲利利基與商業點子（簡報摘要）-p007' },
+  { file: 'png/第2章｜找到你的獲利利基與商業點子（簡報摘要）-p008.png', label: '第2章｜找到你的獲利利基與商業點子（簡報摘要）-p008' },
+  { file: 'png/第2章｜找到你的獲利利基與商業點子（簡報摘要）-p009.png', label: '第2章｜找到你的獲利利基與商業點子（簡報摘要）-p009' },
+  { file: 'png/第2章｜找到你的獲利利基與商業點子（簡報摘要）-p010.png', label: '第2章｜找到你的獲利利基與商業點子（簡報摘要）-p010' },
+  { file: 'png/第2章｜找到你的獲利利基與商業點子（簡報摘要）-p011.png', label: '第2章｜找到你的獲利利基與商業點子（簡報摘要）-p011' },
+  { file: 'png/第2章｜找到你的獲利利基與商業點子（簡報摘要）-p012.png', label: '第2章｜找到你的獲利利基與商業點子（簡報摘要）-p012' },
+  { file: 'png/第2章｜找到你的獲利利基與商業點子（簡報摘要）-p013.png', label: '第2章｜找到你的獲利利基與商業點子（簡報摘要）-p013' },
+  { file: 'png/第2章｜找到你的獲利利基與商業點子（簡報摘要）-p014.png', label: '第2章｜找到你的獲利利基與商業點子（簡報摘要）-p014' },
+  { file: 'png/第2章｜找到你的獲利利基與商業點子（簡報摘要）-p015.png', label: '第2章｜找到你的獲利利基與商業點子（簡報摘要）-p015' },
+  { file: 'png/第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p001.png', label: '第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p001' },
+  { file: 'png/第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p002.png', label: '第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p002' },
+  { file: 'png/第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p003.png', label: '第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p003' },
+  { file: 'png/第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p004.png', label: '第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p004' },
+  { file: 'png/第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p005.png', label: '第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p005' },
+  { file: 'png/第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p006.png', label: '第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p006' },
+  { file: 'png/第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p007.png', label: '第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p007' },
+  { file: 'png/第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p008.png', label: '第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p008' },
+  { file: 'png/第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p009.png', label: '第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p009' },
+  { file: 'png/第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p010.png', label: '第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p010' },
+  { file: 'png/第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p011.png', label: '第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p011' },
+  { file: 'png/第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p012.png', label: '第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p012' },
+  { file: 'png/第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p013.png', label: '第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p013' },
+  { file: 'png/第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p014.png', label: '第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p014' },
+  { file: 'png/第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p015.png', label: '第3章｜用 Claude Code 打造你的 MVP（簡報摘要）-p015' },
+  { file: 'png/第4章｜金錢引擎：整合支付系統（簡報摘要）-p001.png', label: '第4章｜金錢引擎：整合支付系統（簡報摘要）-p001' },
+  { file: 'png/第4章｜金錢引擎：整合支付系統（簡報摘要）-p002.png', label: '第4章｜金錢引擎：整合支付系統（簡報摘要）-p002' },
+  { file: 'png/第4章｜金錢引擎：整合支付系統（簡報摘要）-p003.png', label: '第4章｜金錢引擎：整合支付系統（簡報摘要）-p003' },
+  { file: 'png/第4章｜金錢引擎：整合支付系統（簡報摘要）-p004.png', label: '第4章｜金錢引擎：整合支付系統（簡報摘要）-p004' },
+  { file: 'png/第4章｜金錢引擎：整合支付系統（簡報摘要）-p005.png', label: '第4章｜金錢引擎：整合支付系統（簡報摘要）-p005' },
+  { file: 'png/第4章｜金錢引擎：整合支付系統（簡報摘要）-p006.png', label: '第4章｜金錢引擎：整合支付系統（簡報摘要）-p006' },
+  { file: 'png/第4章｜金錢引擎：整合支付系統（簡報摘要）-p007.png', label: '第4章｜金錢引擎：整合支付系統（簡報摘要）-p007' },
+  { file: 'png/第4章｜金錢引擎：整合支付系統（簡報摘要）-p008.png', label: '第4章｜金錢引擎：整合支付系統（簡報摘要）-p008' },
+  { file: 'png/第4章｜金錢引擎：整合支付系統（簡報摘要）-p009.png', label: '第4章｜金錢引擎：整合支付系統（簡報摘要）-p009' },
+  { file: 'png/第4章｜金錢引擎：整合支付系統（簡報摘要）-p010.png', label: '第4章｜金錢引擎：整合支付系統（簡報摘要）-p010' },
+  { file: 'png/第4章｜金錢引擎：整合支付系統（簡報摘要）-p011.png', label: '第4章｜金錢引擎：整合支付系統（簡報摘要）-p011' },
+  { file: 'png/第5章｜部署：讓你的 App 上線（簡報摘要）-p001.png', label: '第5章｜部署：讓你的 App 上線（簡報摘要）-p001' },
+  { file: 'png/第5章｜部署：讓你的 App 上線（簡報摘要）-p002.png', label: '第5章｜部署：讓你的 App 上線（簡報摘要）-p002' },
+  { file: 'png/第5章｜部署：讓你的 App 上線（簡報摘要）-p003.png', label: '第5章｜部署：讓你的 App 上線（簡報摘要）-p003' },
+  { file: 'png/第5章｜部署：讓你的 App 上線（簡報摘要）-p004.png', label: '第5章｜部署：讓你的 App 上線（簡報摘要）-p004' },
+  { file: 'png/第5章｜部署：讓你的 App 上線（簡報摘要）-p005.png', label: '第5章｜部署：讓你的 App 上線（簡報摘要）-p005' },
+  { file: 'png/第5章｜部署：讓你的 App 上線（簡報摘要）-p006.png', label: '第5章｜部署：讓你的 App 上線（簡報摘要）-p006' },
+  { file: 'png/第5章｜部署：讓你的 App 上線（簡報摘要）-p007.png', label: '第5章｜部署：讓你的 App 上線（簡報摘要）-p007' },
+  { file: 'png/第5章｜部署：讓你的 App 上線（簡報摘要）-p008.png', label: '第5章｜部署：讓你的 App 上線（簡報摘要）-p008' },
+  { file: 'png/第5章｜部署：讓你的 App 上線（簡報摘要）-p009.png', label: '第5章｜部署：讓你的 App 上線（簡報摘要）-p009' },
+  { file: 'png/第5章｜部署：讓你的 App 上線（簡報摘要）-p010.png', label: '第5章｜部署：讓你的 App 上線（簡報摘要）-p010' },
+  { file: 'png/第5章｜部署：讓你的 App 上線（簡報摘要）-p011.png', label: '第5章｜部署：讓你的 App 上線（簡報摘要）-p011' },
+  { file: 'png/第5章｜部署：讓你的 App 上線（簡報摘要）-p012.png', label: '第5章｜部署：讓你的 App 上線（簡報摘要）-p012' },
+  { file: 'png/第5章｜部署：讓你的 App 上線（簡報摘要）-p013.png', label: '第5章｜部署：讓你的 App 上線（簡報摘要）-p013' },
+  { file: 'png/第5章｜部署：讓你的 App 上線（簡報摘要）-p014.png', label: '第5章｜部署：讓你的 App 上線（簡報摘要）-p014' },
+  { file: 'png/第6章｜發布：獲得前十位付費客戶（簡報摘要）-p001.png', label: '第6章｜發布：獲得前十位付費客戶（簡報摘要）-p001' },
+  { file: 'png/第6章｜發布：獲得前十位付費客戶（簡報摘要）-p002.png', label: '第6章｜發布：獲得前十位付費客戶（簡報摘要）-p002' },
+  { file: 'png/第6章｜發布：獲得前十位付費客戶（簡報摘要）-p003.png', label: '第6章｜發布：獲得前十位付費客戶（簡報摘要）-p003' },
+  { file: 'png/第6章｜發布：獲得前十位付費客戶（簡報摘要）-p004.png', label: '第6章｜發布：獲得前十位付費客戶（簡報摘要）-p004' },
+  { file: 'png/第6章｜發布：獲得前十位付費客戶（簡報摘要）-p005.png', label: '第6章｜發布：獲得前十位付費客戶（簡報摘要）-p005' },
+  { file: 'png/第6章｜發布：獲得前十位付費客戶（簡報摘要）-p006.png', label: '第6章｜發布：獲得前十位付費客戶（簡報摘要）-p006' },
+  { file: 'png/第6章｜發布：獲得前十位付費客戶（簡報摘要）-p007.png', label: '第6章｜發布：獲得前十位付費客戶（簡報摘要）-p007' },
+  { file: 'png/第6章｜發布：獲得前十位付費客戶（簡報摘要）-p008.png', label: '第6章｜發布：獲得前十位付費客戶（簡報摘要）-p008' },
+  { file: 'png/第6章｜發布：獲得前十位付費客戶（簡報摘要）-p009.png', label: '第6章｜發布：獲得前十位付費客戶（簡報摘要）-p009' },
+  { file: 'png/第6章｜發布：獲得前十位付費客戶（簡報摘要）-p010.png', label: '第6章｜發布：獲得前十位付費客戶（簡報摘要）-p010' },
+  { file: 'png/第6章｜發布：獲得前十位付費客戶（簡報摘要）-p011.png', label: '第6章｜發布：獲得前十位付費客戶（簡報摘要）-p011' },
+  { file: 'png/第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p001.png', label: '第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p001' },
+  { file: 'png/第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p002.png', label: '第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p002' },
+  { file: 'png/第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p003.png', label: '第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p003' },
+  { file: 'png/第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p004.png', label: '第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p004' },
+  { file: 'png/第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p005.png', label: '第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p005' },
+  { file: 'png/第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p006.png', label: '第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p006' },
+  { file: 'png/第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p007.png', label: '第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p007' },
+  { file: 'png/第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p008.png', label: '第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p008' },
+  { file: 'png/第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p009.png', label: '第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p009' },
+  { file: 'png/第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p010.png', label: '第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p010' },
+  { file: 'png/第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p011.png', label: '第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p011' },
+  { file: 'png/第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p012.png', label: '第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p012' },
+  { file: 'png/第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p013.png', label: '第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p013' },
+  { file: 'png/第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p014.png', label: '第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p014' },
+  { file: 'png/第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p015.png', label: '第7章｜Micro-SaaS 藍圖總複習（簡報摘要）-p015' }
+];
+
+let curIdx = 0, scale = 1, tx = 0, ty = 0;
+let dragging = false, startX = 0, startY = 0, startTx = 0, startTy = 0;
+
+const viewer = document.getElementById('viewer');
+const img = document.getElementById('img');
+const badge = document.getElementById('zoom-badge');
+const counter = document.getElementById('counter');
+const pageLabel = document.getElementById('page-label');
+const slideLabel = document.getElementById('slide-label');
+const thumbsEl = document.getElementById('thumbs');
+const btnPrev = document.getElementById('btn-prev');
+const btnNext = document.getElementById('btn-next');
+
+function applyTransform() {
+  img.style.transform = `matrix(${scale},0,0,${scale},${tx},${ty})`;
+  badge.textContent = Math.round(scale * 100) + '%';
+}
+
+function fitImage() {
+  const PAD = 24;
+  scale = Math.min(
+    (viewer.clientWidth - PAD*2) / img.naturalWidth,
+    (viewer.clientHeight - PAD*2) / img.naturalHeight
+  );
+  tx = (viewer.clientWidth - img.naturalWidth * scale) / 2;
+  ty = (viewer.clientHeight - img.naturalHeight * scale) / 2;
+  applyTransform();
+}
+
+function loadImage(idx) {
+  if (idx < 0 || idx >= IMAGES.length) return;
+  curIdx = idx;
+  const item = IMAGES[idx];
+  img.onload = fitImage;
+  img.src = item.file;
+  slideLabel.textContent = item.label;
+  counter.textContent = (idx+1) + ' / ' + IMAGES.length;
+  pageLabel.textContent = (idx+1) + ' / ' + IMAGES.length;
+  btnPrev.disabled = idx === 0;
+  btnNext.disabled = idx === IMAGES.length - 1;
+  document.querySelectorAll('#thumbs img').forEach((t, i) => t.classList.toggle('active', i === idx));
+  const activeThumb = thumbsEl.children[idx];
+  if (activeThumb) activeThumb.scrollIntoView({ block: 'nearest', inline: 'center' });
+}
+
+IMAGES.forEach((item, i) => {
+  const t = document.createElement('img');
+  t.src = item.file;
+  t.title = item.label;
+  t.onclick = () => loadImage(i);
+  thumbsEl.appendChild(t);
+});
+
+viewer.addEventListener('wheel', e => {
+  e.preventDefault();
+  const factor = e.deltaY < 0 ? 1.13 : 1 / 1.13;
+  const newScale = Math.min(Math.max(scale * factor, 0.1), 25);
+  const vr = viewer.getBoundingClientRect();
+  const cx = e.clientX - vr.left, cy = e.clientY - vr.top;
+  tx = cx - (cx - tx) * (newScale / scale);
+  ty = cy - (cy - ty) * (newScale / scale);
+  scale = newScale;
+  applyTransform();
+}, { passive: false });
+
+viewer.addEventListener('mousedown', e => {
+  dragging = true; viewer.classList.add('dragging');
+  startX = e.clientX; startY = e.clientY; startTx = tx; startTy = ty;
+});
+window.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  tx = startTx + e.clientX - startX;
+  ty = startTy + e.clientY - startY;
+  applyTransform();
+});
+window.addEventListener('mouseup', () => { dragging = false; viewer.classList.remove('dragging'); });
+viewer.addEventListener('dblclick', fitImage);
+
+btnPrev.onclick = () => loadImage(curIdx - 1);
+btnNext.onclick = () => loadImage(curIdx + 1);
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') loadImage(curIdx - 1);
+  else if (e.key === 'ArrowRight') loadImage(curIdx + 1);
+  else if (e.key === ' ') { e.preventDefault(); btnPlay.click(); }
+});
+
+let autoInterval = null;
+const btnPlay = document.getElementById('btn-play');
+const speedSelect = document.getElementById('speed-select');
+
+function autoNext() {
+  if (curIdx < IMAGES.length - 1) { loadImage(curIdx + 1); }
+  else { stopAuto(); loadImage(0); }
+}
+function stopAuto() {
+  clearInterval(autoInterval); autoInterval = null;
+  btnPlay.innerHTML = '&#9654; 自動播放'; btnPlay.classList.remove('playing');
+}
+btnPlay.onclick = () => {
+  if (autoInterval) { stopAuto(); }
+  else {
+    autoInterval = setInterval(autoNext, parseInt(speedSelect.value));
+    btnPlay.innerHTML = '&#9646;&#9646; 暫停'; btnPlay.classList.add('playing');
+  }
+};
+speedSelect.addEventListener('change', () => {
+  if (autoInterval) { clearInterval(autoInterval); autoInterval = setInterval(autoNext, parseInt(speedSelect.value)); }
+});
+
+loadImage(0);
+</script>
+</body>
+</html>
